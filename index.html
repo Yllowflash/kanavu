@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Kanavu — Connecting Dreams</title>
 <meta name="description" content="A cozy little world for two, across any distance." />
-<meta name="theme-color" content="#1a0e12" />
+<meta name="theme-color" content="#101a33" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+<link rel="stylesheet" href="kanavu-v19.css" />
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
@@ -210,11 +211,12 @@ box-shadow:0 20px 60px rgba(0,0,0,.6);color:#f4e8d8;font-family:inherit;">
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="kanavu-world.js?v=18"></script>
+<script src="kanavu-world.js?v=19"></script>
 <script src="kanavu-multiplayer.js?v=3"></script>
 <script src="kanavu-music.js?v=4"></script>
 <script src="kanavu-ambience.js?v=2"></script>
-<script src="kanavu-social.js?v=10"></script>
+<script src="kanavu-social.js?v=19"></script>
+<script src="kanavu-v19.js?v=19"></script>
 <script>
 (function(){
   'use strict';
@@ -268,6 +270,7 @@ box-shadow:0 20px 60px rgba(0,0,0,.6);color:#f4e8d8;font-family:inherit;">
     var email = $('auth-email').value.trim(), pass = $('auth-pass').value;
     readName();
     if (!email || !pass) { authErr('Enter your email and password.'); return; }
+    if (!sbAuth) { authErr('Connection hiccup — check your internet and reload 💛'); return; }
     authErr('Signing in…');
     sbAuth.auth.signInWithPassword({ email: email, password: pass }).then(function(res){
       if (res.error) { authErr(friendlyAuthErr(res.error.message)); return; }
@@ -295,6 +298,7 @@ box-shadow:0 20px 60px rgba(0,0,0,.6);color:#f4e8d8;font-family:inherit;">
     authErr('');
     var email = $('auth-email').value.trim();
     if (!email) { authErr('Enter your email above, then tap "Forgot password?" 💛'); return; }
+    if (!sbAuth) { authErr('Connection hiccup — check your internet and reload 💛'); return; }
     authErr('Sending a reset link…');
     sbAuth.auth.resetPasswordForEmail(email, {
       redirectTo: location.origin + location.pathname + '#reset'
@@ -363,6 +367,7 @@ box-shadow:0 20px 60px rgba(0,0,0,.6);color:#f4e8d8;font-family:inherit;">
       var today = new Date(); today.setHours(0, 0, 0, 0);
       if (annDate > today) { authErr('Your anniversary can\'t be in the future 💛'); return; }
     }
+    if (!sbAuth) { authErr('Connection hiccup — check your internet and reload 💛'); return; }
     authErr('Creating your account…');
     var meta = { name: myName || email.split('@')[0] };
     if (age) meta.age = age;
@@ -433,6 +438,7 @@ box-shadow:0 20px 60px rgba(0,0,0,.6);color:#f4e8d8;font-family:inherit;">
     if (mp) return mp;
     mp = window.KanavuMultiplayer.init(stubWorld(), { playerName: myName || 'Player', myRole: myRole });
     window.KanavuMP = mp;
+    window.kanavuMp = mp;
     return mp;
   }
   function pane(html){
@@ -527,7 +533,9 @@ box-shadow:0 20px 60px rgba(0,0,0,.6);color:#f4e8d8;font-family:inherit;">
         window.KanavuWorldApi = worldApi;
         window.worldApi = worldApi; // for customize panel + settings
         if (mp) mp.setWorldApi(worldApi);
+        window.kanavuMp = mp;
         if (window.KanavuSocial) window.KanavuSocial.init(worldApi, mp);
+        if (window.KanavuV19) KanavuV19.init(worldApi, mp);
         gameScreen.classList.add('visible');
         loading.classList.remove('visible');
         soundBtn.style.display = 'block';
@@ -685,21 +693,23 @@ box-shadow:0 20px 60px rgba(0,0,0,.6);color:#f4e8d8;font-family:inherit;">
   });
   /* Character customization panel */
   $('set-customize-open').addEventListener('click', function(){
-    $('settings-panel').style.display = 'none';
+    $('set-panel').classList.remove('visible');
     openCustomizePanel();
   });
   $('customize-close').addEventListener('click', function(){
     $('customize-panel').style.display = 'none';
-    $('settings-panel').style.display = 'block';
+    $('set-panel').classList.add('visible');
   });
 })();
 function openCustomizePanel() {
-  var panel = $('customize-panel');
+  var panel = document.getElementById('customize-panel');
+  if (!panel) return;
   panel.style.display = 'block';
-  if (!window.worldApi) return;
+  var worldApi = window.worldApi;
+  if (!worldApi) return;
   var cust = worldApi.getCustomization ? worldApi.getCustomization() : {};
   // Skin tones
-  var skins = $('cust-skins'); skins.innerHTML = '';
+  var skins = document.getElementById('cust-skins'); skins.innerHTML = '';
   (worldApi.getSkinTones ? worldApi.getSkinTones() : []).forEach(function (s) {
     var b = document.createElement('button');
     b.style.cssText = 'width:40px;height:40px;border-radius:50%;border:2px solid ' +
@@ -710,7 +720,7 @@ function openCustomizePanel() {
     skins.appendChild(b);
   });
   // Hair colors
-  var hairs = $('cust-hairs'); hairs.innerHTML = '';
+  var hairs = document.getElementById('cust-hairs'); hairs.innerHTML = '';
   (worldApi.getHairColors ? worldApi.getHairColors() : []).forEach(function (h) {
     var b = document.createElement('button');
     b.style.cssText = 'width:40px;height:40px;border-radius:50%;border:2px solid ' +
@@ -721,7 +731,7 @@ function openCustomizePanel() {
     hairs.appendChild(b);
   });
   // Hats
-  var hats = $('cust-hats'); hats.innerHTML = '';
+  var hats = document.getElementById('cust-hats'); hats.innerHTML = '';
   (worldApi.getHatDefs ? worldApi.getHatDefs() : []).forEach(function (h) {
     var b = document.createElement('button');
     b.className = 'set-opt';
@@ -731,7 +741,7 @@ function openCustomizePanel() {
     hats.appendChild(b);
   });
   // Instruments
-  var insts = $('cust-instruments'); insts.innerHTML = '';
+  var insts = document.getElementById('cust-instruments'); insts.innerHTML = '';
   (worldApi.getInstrumentDefs ? worldApi.getInstrumentDefs() : []).forEach(function (it) {
     var b = document.createElement('button');
     b.className = 'set-opt';
@@ -742,7 +752,7 @@ function openCustomizePanel() {
     insts.appendChild(b);
   });
   // Owned outfits (from shop or gifted)
-  var outfits = $('cust-outfits'); outfits.innerHTML = '';
+  var outfits = document.getElementById('cust-outfits'); outfits.innerHTML = '';
   try {
     var inv = (window.KanavuSocial && KanavuSocial.getInventory) ? KanavuSocial.getInventory() : [];
     var equipped = localStorage.getItem('kanavu-equipped-outfit');
@@ -771,14 +781,20 @@ function openCustomizePanel() {
   } catch (e) {}
 }
 function updateCust(key, val) {
-  if (!window.worldApi || !worldApi.getCustomization) return;
+  var worldApi = window.worldApi;
+  if (!worldApi || !worldApi.getCustomization || !worldApi.setCustomization) return;
   var cust = worldApi.getCustomization();
   cust[key] = val;
   worldApi.setCustomization(cust);
-  // Broadcast to partner
-  try { if (typeof mp !== 'undefined' && mp && mp.sendMsg) mp.sendMsg('custom', cust); } catch (e) {}
+  // Broadcast to partner (mp lives inside the boot IIFE; exposed as window.kanavuMp)
+  try {
+    var mp = window.kanavuMp;
+    if (mp && mp.sendMsg) mp.sendMsg('custom', cust);
+  } catch (e) {}
   openCustomizePanel(); // refresh selection highlights
 }
+window.openCustomizePanel = openCustomizePanel;
+window.updateCust = updateCust;
 /* M2: service worker + soft notification nudges */
 (function(){
   if (!('serviceWorker' in navigator)) return;

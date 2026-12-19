@@ -42,6 +42,7 @@ function buildDreamPointsPill() {
     'border-radius:999px;padding:8px 16px;font-size:15px;letter-spacing:.03em;' +
     'box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(6px);',
     '💭 0');
+  dpPill.id = 'ks-dp-pill';
   document.body.appendChild(dpPill);
   renderDreamPoints();
 }
@@ -89,6 +90,14 @@ function spendDreamPoints(n) {
 }
 loadDreamPoints();
 
+/* v19: keep tab-opened modals singleton (repeated taps used to stack copies) */
+function ksSingleModal(key) {
+  try { closeChatPanel(); } catch (e) {}
+  var old = document.querySelector('[data-ks-modal="' + key + '"]');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+}
+function ksTagModal(m, key) { try { m.setAttribute('data-ks-modal', key); } catch (e) {} return m; }
+
 /* ---------------- M7: mood check-in ---------------- */
 var MOOD_KEY = 'kanavu-mood-v1';
 function getMoodToday() {
@@ -108,8 +117,9 @@ function setMoodToday(mood) {
   try { if (mp && mp.sendMsg) mp.sendMsg('mood', { mood: mood }); } catch (e) {}
 }
 function openMood() {
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
-    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
+  ksSingleModal('mood');
+  var m = ksTagModal(el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
+    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT), 'mood');
   var moods = [
     { e: '😊', n: 'Happy' }, { e: '😍', n: 'In love' }, { e: '😌', n: 'Calm' },
     { e: '🥰', n: 'Grateful' }, { e: '😢', n: 'Sad' }, { e: '😰', n: 'Anxious' },
@@ -126,7 +136,7 @@ function openMood() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ MOOD ★</div>' +
     '<div style="font-size:18px;margin-bottom:4px;">How are you feeling?</div>' +
     html +
@@ -197,7 +207,7 @@ var FASTQA_QS = [
 var gameModal = null, gameState = null;
 function openGames() {
   if (gameModal) { document.body.removeChild(gameModal); gameModal = null; }
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;">';
   GAMES.forEach(function (g) {
@@ -211,7 +221,7 @@ function openGames() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ GAMES ★</div>' +
     '<div style="font-size:18px;margin-bottom:4px;">Play together</div>' +
     html +
@@ -239,7 +249,7 @@ function openLikely() {
 }
 function renderLikely() {
   if (gameModal) { document.body.removeChild(gameModal); gameModal = null; }
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var q = LIKELY_QS[gameState.idx];
   var html = '<div style="font-size:18px;font-style:italic;color:#ffe9b8;margin:20px 0;line-height:1.4;">“' + q + '”</div>';
@@ -268,7 +278,7 @@ function renderLikely() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ WHO\'S MORE LIKELY ★</div>' +
     html +
     '<div style="margin-top:12px;"><button id="ks-likely-back" style="background:none;border:none;color:rgba(245,200,110,.7);' +
@@ -297,7 +307,7 @@ function openThisThat() {
 }
 function renderThisThat() {
   if (gameModal) { document.body.removeChild(gameModal); gameModal = null; }
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var pair = THISTHAT_QS[gameState.idx];
   var html = '<div style="font-size:16px;color:rgba(244,232,216,.7);margin:12px 0;">This… or that?</div>';
@@ -325,7 +335,7 @@ function renderThisThat() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ THIS OR THAT ★</div>' +
     html +
     '<div style="margin-top:12px;"><button id="ks-tt-back" style="background:none;border:none;color:rgba(245,200,110,.7);' +
@@ -354,7 +364,7 @@ function openFastQA() {
 }
 function renderFastQA() {
   if (gameModal) { document.body.removeChild(gameModal); gameModal = null; }
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var q = FASTQA_QS[gameState.idx];
   var html = '<div style="font-size:13px;color:rgba(244,232,216,.6);margin-bottom:8px;">' +
@@ -376,7 +386,7 @@ function renderFastQA() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ FAST Q&A ★</div>' +
     html +
     '<div style="margin-top:12px;"><button id="ks-fqa-back" style="background:none;border:none;color:rgba(245,200,110,.7);' +
@@ -405,12 +415,12 @@ function renderFastQA() {
 /* Watch Together */
 function openWatch() {
   if (gameModal) { document.body.removeChild(gameModal); gameModal = null; }
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ WATCH TOGETHER ★</div>' +
     '<div style="font-size:14px;color:rgba(244,232,216,.7);margin:12px 0;line-height:1.5;">Paste a YouTube link and you\'ll both watch in sync.<br>Play/pause stays together.</div>' +
     '<input id="ks-watch-url" placeholder="YouTube link…" ' +
@@ -453,8 +463,9 @@ var DECOR_TYPES = [
 ];
 var decorMode = null; // type being placed, or null
 function openDecorate() {
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
-    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
+  ksSingleModal('decorate');
+  var m = ksTagModal(el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
+    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT), 'decorate');
   var html = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0;">';
   DECOR_TYPES.forEach(function (dt) {
     html += '<button data-decor="' + dt.id + '" style="background:rgba(0,0,0,.3);border:1px solid rgba(245,200,110,.3);' +
@@ -466,7 +477,7 @@ function openDecorate() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ DECORATE ★</div>' +
     '<div style="font-size:14px;color:rgba(244,232,216,.7);margin-bottom:4px;">Pick something, then tap the ground<br>where you want it on your island</div>' +
     html +
@@ -570,43 +581,101 @@ function startGiftHunt() {
       'Where pumpkins grin on spooky night 🎃'
     ];
     var riddle = riddles[Math.floor(Math.random() * riddles.length)];
-    var hunt = { x: pos.x, z: pos.z, riddle: riddle, from: myName || 'me', active: true, found: false };
+    var hunt = { x: pos.x, z: pos.z, riddle: riddle, from: myName || 'me', active: true, found: false, mine: true };
     localStorage.setItem(HUNT_KEY, JSON.stringify(hunt));
     if (typeof mp !== 'undefined' && mp && mp.sendMsg) {
       mp.sendMsg('gift-hunt', { x: pos.x, z: pos.z, riddle: riddle, from: hunt.from });
     }
+    hideHuntMeter();
     toast('🎁 Gift hidden! Your partner got the riddle!');
     addDreamPoints(10, 'hid a gift');
   } catch (e) {}
 }
+/* v19: warmer/colder meter pill, shown while seeking an active hunt */
+var huntMeter = null, huntMeterMarker = null, huntMeterLabel = null;
+function huntWarmth(dist) { /* 0 = freezing (80+ away), 1 = at the gift */
+  var w = 1 - (dist - 4) / 76;
+  return w < 0 ? 0 : (w > 1 ? 1 : w);
+}
+function huntHintText(dist) {
+  if (dist < 10) return '🔥 Burning hot!';
+  if (dist < 25) return '🌡️ Warm...';
+  if (dist < 50) return '❄️ Cold';
+  return '🧊 Freezing!';
+}
+function huntMeterBarHtml(pct) {
+  return '<div style="position:relative;height:10px;border-radius:999px;margin:6px 2px 2px;' +
+    'background:linear-gradient(90deg,#3a6fd8,#7fd4e8,#a8e6a1,#f5c86e,#e86a4a,#d83a3a);">' +
+    '<div style="position:absolute;top:50%;left:' + pct + '%;transform:translate(-50%,-50%);' +
+    'width:18px;height:18px;border-radius:50%;background:#fff8ec;border:3px solid #101a33;' +
+    'box-shadow:0 2px 8px rgba(0,0,0,.45);"></div></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:10px;' +
+    'color:rgba(244,232,216,.55);letter-spacing:.06em;"><span>🧊 colder</span><span>warmer 🔥</span></div>';
+}
+function ensureHuntMeter() {
+  if (huntMeter && huntMeter.parentNode) return huntMeter;
+  huntMeter = el('div', 'position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:90;' +
+    'width:min(280px,78vw);padding:10px 16px 8px;border-radius:999px;text-align:center;' +
+    'background:rgba(16,26,51,.92);border:1px solid rgba(245,200,110,.55);color:#f4e8d8;' +
+    'box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(6px);pointer-events:none;' + BASE_FONT);
+  huntMeter.id = 'ks-hunt-meter';
+  huntMeterLabel = el('div', 'font-size:13px;letter-spacing:.04em;', '🗺️');
+  var bar = el('div', 'position:relative;height:10px;border-radius:999px;margin:6px 2px 2px;' +
+    'background:linear-gradient(90deg,#3a6fd8,#7fd4e8,#a8e6a1,#f5c86e,#e86a4a,#d83a3a);');
+  huntMeterMarker = el('div', 'position:absolute;top:50%;left:0%;transform:translate(-50%,-50%);' +
+    'width:18px;height:18px;border-radius:50%;background:#fff8ec;border:3px solid #101a33;' +
+    'box-shadow:0 2px 8px rgba(0,0,0,.45);transition:left .6s ease;');
+  bar.appendChild(huntMeterMarker);
+  var ends = el('div', 'display:flex;justify-content:space-between;font-size:10px;' +
+    'color:rgba(244,232,216,.55);letter-spacing:.06em;', '<span>🧊 colder</span><span>warmer 🔥</span>');
+  huntMeter.appendChild(huntMeterLabel);
+  huntMeter.appendChild(bar);
+  huntMeter.appendChild(ends);
+  document.body.appendChild(huntMeter);
+  return huntMeter;
+}
+function hideHuntMeter() {
+  if (huntMeter && huntMeter.parentNode) huntMeter.parentNode.removeChild(huntMeter);
+  huntMeter = null; huntMeterMarker = null; huntMeterLabel = null;
+}
+function updateHuntMeter(dist) {
+  ensureHuntMeter();
+  if (huntMeterMarker) huntMeterMarker.style.left = Math.round(huntWarmth(dist) * 100) + '%';
+  if (huntMeterLabel) huntMeterLabel.textContent = '🗺️ ' + huntHintText(dist);
+}
 function checkHuntProximity() {
   var hunt = getHunt();
-  if (!hunt || !hunt.active || hunt.found) return;
+  if (!hunt || !hunt.active || hunt.found || hunt.mine) { hideHuntMeter(); return; }
   try {
+    if (!worldApi || !worldApi.getPlayerPos) return;
     var pos = worldApi.getPlayerPos();
     if (!pos) return;
     var dist = Math.hypot(hunt.x - pos.x, hunt.z - pos.z);
     if (dist < 4) {
       hunt.found = true;
       localStorage.setItem(HUNT_KEY, JSON.stringify(hunt));
+      hideHuntMeter();
       toast('🎁 You found the hidden gift from ' + hunt.from + '!');
       addDreamPoints(25, 'found hidden gift');
-      try { if (worldApi && worldApi.shootingStar) worldApi.shootingStar(); } catch (e) {}
+      try { if (worldApi.shootingStar) worldApi.shootingStar(); } catch (e) {}
+    } else {
+      updateHuntMeter(dist);
     }
   } catch (e) {}
 }
-function getHuntHint() {
+function getHuntDist() {
   var hunt = getHunt();
-  if (!hunt || !hunt.active || hunt.found) return null;
+  if (!hunt || !hunt.active || hunt.found || hunt.mine) return null;
   try {
+    if (!worldApi || !worldApi.getPlayerPos) return null;
     var pos = worldApi.getPlayerPos();
     if (!pos) return null;
-    var dist = Math.hypot(hunt.x - pos.x, hunt.z - pos.z);
-    if (dist < 10) return '🔥 Burning hot!';
-    if (dist < 25) return '🌡️ Warm...';
-    if (dist < 50) return '❄️ Cold';
-    return '🧊 Freezing!';
+    return Math.hypot(hunt.x - pos.x, hunt.z - pos.z);
   } catch (e) { return null; }
+}
+function getHuntHint() {
+  var dist = getHuntDist();
+  return dist === null ? null : huntHintText(dist);
 }
 /* M8: Time capsules (message, open date) */
 var CAPSULE_KEY = 'kanavu-capsules-v1';
@@ -720,11 +789,11 @@ function openMorningNote() {
   };
 }
 function openDreamBoard() {
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
-    'border-radius:20px;padding:28px 30px;max-width:400px;width:92%;color:#f4e8d8;text-align:center;max-height:86vh;overflow-y:auto;">' +
+    'border-radius:20px;padding:28px 30px;max-width:400px;width:92%;color:#f4e8d8;text-align:center;max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:40px;margin-bottom:8px;">📌</div>' +
     '<div style="font-size:13px;letter-spacing:.2em;color:rgba(245,200,110,.8);margin-bottom:16px;">OUR DREAM BOARD</div>' +
     '<div style="display:flex;gap:8px;margin-bottom:16px;">' +
@@ -865,7 +934,7 @@ function openDreamBoard() {
   renderDrawings();
 }
 function openTimeCapsule() {
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var caps = getCapsules();
   var listHtml = '';
@@ -881,7 +950,7 @@ function openTimeCapsule() {
   }
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
-    'border-radius:20px;padding:28px 30px;max-width:380px;width:90%;color:#f4e8d8;text-align:center;max-height:84vh;overflow-y:auto;">' +
+    'border-radius:20px;padding:28px 30px;max-width:380px;width:90%;color:#f4e8d8;text-align:center;max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:40px;margin-bottom:8px;">⏳</div>' +
     '<div style="font-size:13px;letter-spacing:.2em;color:rgba(245,200,110,.8);margin-bottom:16px;">TIME CAPSULES</div>' +
     '<textarea id="ks-cap-text" rows="3" maxlength="280" placeholder="A message for the future..." ' +
@@ -918,22 +987,29 @@ function openTimeCapsule() {
     document.body.removeChild(m);
   };
 }
-function openGiftHunt() {  var hunt = getHunt();
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
-    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
+function openGiftHunt() {
+  ksSingleModal('gift-hunt');
+  var hunt = getHunt();
+  var m = ksTagModal(el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
+    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT), 'gift-hunt');
   var content = '';
-  if (hunt && hunt.active && !hunt.found) {
+  if (hunt && hunt.active && !hunt.found && !hunt.mine) {
     var hint = getHuntHint();
+    var hDist = getHuntDist();
     content =
       '<div style="font-size:40px;margin-bottom:8px;">🗺️</div>' +
       '<div style="font-size:14px;margin-bottom:12px;line-height:1.5;">Riddle from ' + escHtml(hunt.from) + ':<br>' +
       '<em>"' + escHtml(hunt.riddle) + '"</em></div>' +
-      '<div style="font-size:16px;margin-bottom:16px;">' + (hint || '') + '</div>' +
+      '<div style="font-size:16px;margin-bottom:8px;">' + (hint || '') + '</div>' +
+      (hDist === null ? '' : '<div style="margin:0 4px 14px;">' + huntMeterBarHtml(Math.round(huntWarmth(hDist) * 100)) + '</div>') +
       '<div style="font-size:12px;color:rgba(244,232,216,.5);">Walk around — you\'ll feel it when you\'re close!</div>';
   } else {
     content =
       '<div style="font-size:40px;margin-bottom:8px;">🎁</div>' +
-      '<div style="font-size:14px;margin-bottom:16px;line-height:1.5;">Hide a gift where you stand.<br>Your partner gets a riddle + hot/cold hints!</div>' +
+      '<div style="font-size:14px;margin-bottom:16px;line-height:1.5;">' +
+      (hunt && hunt.active && !hunt.found && hunt.mine
+        ? 'Your gift is hidden — your partner is hunting for it! 🗺️<br>Hide a new one where you stand instead?'
+        : 'Hide a gift where you stand.<br>Your partner gets a riddle + hot/cold hints!') + '</div>' +
       '<button id="ks-hunt-start" style="padding:12px 28px;border:none;border-radius:12px;cursor:pointer;' +
       'background:linear-gradient(180deg,#ffe9b8,#f5a86e);color:#2a1a12;font-family:inherit;font-size:14px;">Hide gift here 🎁</button>';
   }
@@ -987,9 +1063,10 @@ function saveLetters(letters) {
   try { localStorage.setItem(LETTERS_KEY, JSON.stringify(letters)); } catch (e) {}
 }
 function openLetters() {
+  ksSingleModal('letters');
   var letters = getLetters();
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
-    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
+  var m = ksTagModal(el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
+    'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT), 'letters');
   var html = '';
   if (!letters.length) {
     html = '<div style="color:rgba(244,232,216,.5);font-style:italic;margin:16px 0;">No letters yet — write one for your partner 💌</div>';
@@ -1012,7 +1089,7 @@ function openLetters() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ LETTERS ★</div>' +
     '<div style="font-size:18px;margin-bottom:4px;">Open when…</div>' +
     '<div style="max-height:40vh;overflow-y:auto;margin:12px 0;">' + html + '</div>' +
@@ -1029,12 +1106,12 @@ function openLetters() {
   };
 }
 function openLetterComposer() {
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ NEW LETTER ★</div>' +
     '<input id="ks-ltitle" placeholder="Open when… (e.g. Open when you miss me)" maxlength="60" ' +
     'style="width:100%;padding:10px 14px;border-radius:12px;border:1px solid rgba(245,200,110,.3);' +
@@ -1090,7 +1167,7 @@ function saveCoupons(c) {
 }
 function openCoupons() {
   var owned = getCoupons();
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var html = '<div style="font-size:13px;color:#ffe9b8;margin-bottom:12px;">💭 ' + dreamPoints + ' Dream points</div>';
   html += '<div style="font-size:14px;font-weight:bold;margin:12px 0 8px;text-align:left;">Shop</div>';
@@ -1123,7 +1200,7 @@ function openCoupons() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ COUPONS ★</div>' +
     '<div style="font-size:18px;margin-bottom:4px;">Little promises</div>' +
     '<div style="max-height:50vh;overflow-y:auto;margin:12px 0;text-align:left;">' + html + '</div>' +
@@ -1206,12 +1283,12 @@ function onBeaconLit() {
 var todayModal = null;
 function openToday() {
   if (todayModal) { document.body.removeChild(todayModal); todayModal = null; }
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ TODAY ★</div>' +
     '<div style="font-size:18px;margin-bottom:4px;">' + todayStr() + '</div>' +
     '<div style="font-size:13px;color:rgba(244,232,216,.6);font-style:italic;margin-bottom:16px;">three little rituals, just for you two</div>' +
@@ -1340,7 +1417,7 @@ function getNotifications() {
     return raw ? JSON.parse(raw) : [];
   } catch (e) { return []; }
 }
-function addNotification(icon, text, type) {
+function addNotification(icon, text, type, silent) {
   try {
     var notifs = getNotifications();
     notifs.unshift({
@@ -1351,8 +1428,7 @@ function addNotification(icon, text, type) {
     if (notifs.length > 30) notifs = notifs.slice(0, 30);
     localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs));
     updateNotifBadge();
-    // Also show as toast for immediacy
-    toast(icon + ' ' + text);
+    if (!silent) toast(icon + ' ' + text); /* v19: reminders stay quiet */
   } catch (e) {}
 }
 function updateNotifBadge() {
@@ -1388,12 +1464,17 @@ function buildNotifBell() {
   updateNotifBadge();
   return wrap;
 }
-function toggleNotifPanel() {
-  if (notifPanel) {
-    document.body.removeChild(notifPanel);
-    notifPanel = null;
-    return;
+var notifOutsideHandler = null;
+function closeNotifPanel() {
+  if (notifPanel && notifPanel.parentNode) notifPanel.parentNode.removeChild(notifPanel);
+  notifPanel = null;
+  if (notifOutsideHandler) {
+    document.removeEventListener('click', notifOutsideHandler);
+    notifOutsideHandler = null;
   }
+}
+function toggleNotifPanel() {
+  if (notifPanel) { closeNotifPanel(); return; }
   notifPanel = el('div', 'position:fixed;top:70px;right:14px;z-index:120;width:min(340px,88vw);' +
     'max-height:60vh;overflow-y:auto;background:linear-gradient(160deg,rgba(30,22,40,.97),rgba(18,14,28,.97));' +
     'border:1px solid rgba(245,200,110,.35);border-radius:16px;padding:16px;' +
@@ -1422,13 +1503,11 @@ function toggleNotifPanel() {
   markNotifsRead();
   // Close when clicking outside
   setTimeout(function () {
-    document.addEventListener('click', function closePanel(e) {
-      if (notifPanel && !notifPanel.contains(e.target) && e.target !== notifBell) {
-        document.body.removeChild(notifPanel);
-        notifPanel = null;
-        document.removeEventListener('click', closePanel);
-      }
-    });
+    if (!notifPanel) return;
+    notifOutsideHandler = function (e) {
+      if (notifPanel && !notifPanel.contains(e.target) && e.target !== notifBell) closeNotifPanel();
+    };
+    document.addEventListener('click', notifOutsideHandler);
   }, 100);
 }
 function getTimeAgo(ts) {
@@ -1449,7 +1528,7 @@ function checkReminders() {
       var lastQRemind = localStorage.getItem('kanavu-q-remind');
       if (lastQRemind !== today) {
         localStorage.setItem('kanavu-q-remind', today);
-        addNotification('❓', 'Today\'s question is waiting for you!', 'question');
+        addNotification('❓', 'Today\'s question is waiting for you!', 'question', true);
       }
     }
     // Mood check-in reminder
@@ -1458,7 +1537,7 @@ function checkReminders() {
       var lastMoodRemind = localStorage.getItem('kanavu-mood-remind');
       if (lastMoodRemind !== today) {
         localStorage.setItem('kanavu-mood-remind', today);
-        addNotification('😊', 'How are you feeling today? Check in!', 'mood');
+        addNotification('😊', 'How are you feeling today? Check in!', 'mood', true);
       }
     }
   } catch (e) {}
@@ -1525,6 +1604,7 @@ function buildChat() {
     'align-items:center;justify-content:center;padding:0 5px;', '0');
   fab.appendChild(chatBadge);
   fab.onclick = function () {
+    if (!chatOpen) document.querySelectorAll('.ks-pop').forEach(function (n) { n.style.display = 'none'; });
     chatOpen = !chatOpen;
     chatPanel.style.display = chatOpen ? 'flex' : 'none';
     if (chatOpen) { unread = 0; chatBadge.style.display = 'none'; renderChat(); if (chatInput) chatInput.focus(); }
@@ -1565,6 +1645,7 @@ function buildChat() {
   chatInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') doSend(); e.stopPropagation(); });
   form.appendChild(chatInput); form.appendChild(send);
   chatPanel.appendChild(form);
+  chatPanel.id = 'ks-chat-panel';
   document.body.appendChild(chatPanel);
   renderChat();
   return fab;
@@ -1595,9 +1676,12 @@ function buildEmotes() {
     };
     pop.appendChild(b);
   });
+  pop.className = 'ks-pop';
   document.body.appendChild(pop);
   fab.onclick = function () {
-    pop.style.display = pop.style.display === 'none' ? 'grid' : 'none';
+    var opening = pop.style.display === 'none';
+    document.querySelectorAll('.ks-pop').forEach(function (n) { n.style.display = 'none'; });
+    pop.style.display = opening ? 'grid' : 'none';
   };
   return fab;
 }
@@ -1627,9 +1711,12 @@ function buildGifts() {
     row.appendChild(b);
   });
   pop.appendChild(row);
+  pop.className = 'ks-pop';
   document.body.appendChild(pop);
   fab.onclick = function () {
-    pop.style.display = pop.style.display === 'none' ? 'block' : 'none';
+    var opening = pop.style.display === 'none';
+    document.querySelectorAll('.ks-pop').forEach(function (n) { n.style.display = 'none'; });
+    pop.style.display = opening ? 'block' : 'none';
   };
   return fab;
 }
@@ -1660,7 +1747,7 @@ function buildHug() {
   hugFab.onclick = function () {
     hugCooldownUntil = Date.now() + 20000;
     hugFab.style.display = 'none';
-    if (mp.sendMsg('hug-request', {})) toast('Hug request sent 💛');
+    if (mp && mp.sendMsg && mp.sendMsg('hug-request', {})) toast('Hug request sent 💛');
     completeTodayTask('affection');
   };
   setInterval(checkHugProximity, 1500);
@@ -1673,7 +1760,7 @@ function sendKissRequest() {
   } catch (e) {}
 }
 function showKissRequest(from) {
-  var ov = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var ov = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.6);' + BASE_FONT);
   ov.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#2a151a);border:1px solid rgba(245,200,110,.4);' +
@@ -1715,7 +1802,7 @@ function hideKissOverlay() {
   setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 1600);
 }
 function showHugRequest(from) {
-  var ov = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var ov = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.6);' + BASE_FONT);
   ov.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#2a151a);border:1px solid rgba(245,200,110,.4);' +
@@ -1837,10 +1924,11 @@ function deckProgress(deck) {
 function answerKey() { return theatreDeckId + ':' + theatreIdx; }
 
 function openTheatre() {
+  closeChatPanel();
   // M4: deck shelf — pick a deck, see locks and progress.
   if (theatreModal) { document.body.removeChild(theatreModal); theatreModal = null; }
   theatreDeckId = null;
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var shelfHtml = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;max-height:50vh;overflow-y:auto;padding:2px;">';
   DECKS.forEach(function (deck) {
@@ -1861,7 +1949,7 @@ function openTheatre() {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ THEATRE ★</div>' +
     '<div style="font-size:18px;margin-bottom:4px;">Pick a deck</div>' +
     '<div style="font-size:13px;color:rgba(244,232,216,.6);font-style:italic;">questions for two, answered in your own time</div>' +
@@ -1909,12 +1997,12 @@ function openDeck(deckId) {
   theatreIdx = 0;
   var deck = DECKS.find(function (d) { return d.id === deckId; });
   if (!deck) { openTheatre(); return; }
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ THEATRE ★</div>' +
     '<div style="font-size:16px;margin-bottom:4px;">' + deck.icon + ' ' + escHtml(deck.name) + '</div>' +
     '<div id="ks-tq" style="font-size:16px;font-style:italic;color:#ffe9b8;margin:16px 0;min-height:48px;line-height:1.4;"></div>' +
@@ -2029,9 +2117,10 @@ function setBuildingName(type, side, name) {
 }
 var buildingModal = null;
 function openBuilding(type) {
+  closeChatPanel();
   if (buildingModal) { document.body.removeChild(buildingModal); buildingModal = null; }
   var info = BUILDING_INFO[type] || { icon: '🏠', name: 'Building', blurb: '' };
-  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;' +
+  var m = el('div', 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding-bottom:78px;box-sizing:border-box;' +
     'background:rgba(20,10,14,.72);backdrop-filter:blur(4px);' + BASE_FONT);
   var actions = '';
   if (type === 'house') {
@@ -2059,7 +2148,7 @@ function openBuilding(type) {
   m.innerHTML =
     '<div style="background:linear-gradient(180deg,#3a2126,#241318);border:1px solid rgba(245,200,110,.4);' +
     'border-radius:20px;padding:28px 30px;max-width:420px;width:90%;color:#f4e8d8;text-align:center;' +
-    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:86vh;overflow-y:auto;">' +
+    'box-shadow:0 16px 60px rgba(0,0,0,.6);max-height:calc(100dvh - 118px);overflow-y:auto;">' +
     '<div style="font-size:40px;margin-bottom:8px;">' + info.icon + '</div>' +
     '<div style="font-size:13px;letter-spacing:.3em;color:rgba(245,200,110,.7);margin-bottom:6px;">★ ' +
     info.name.toUpperCase() + ' ★</div>' +
@@ -2075,8 +2164,7 @@ function openBuilding(type) {
   m.querySelector('#ks-bclose').onclick = function () {
     document.body.removeChild(m); buildingModal = null;
   };
-  m.addEventListener('click', function (e) { if (e.target === m) { document.body.removeChild(m); buildingModal = null; } });
-  m.addEventListener('click', function (e) { if (e.target === m) { document.body.removeChild(m); buildingModal = null; } });
+  m.addEventListener('click', function (e) { if (e.target === m) { if (m.parentNode) m.parentNode.removeChild(m); buildingModal = null; } });
   var sleepBtn = m.querySelector('#ks-bsleep');
   if (sleepBtn) sleepBtn.onclick = function () {
     document.body.removeChild(m); buildingModal = null;
@@ -2259,9 +2347,25 @@ function buildVoice() {
   return voiceFab;
 }
 
+/* ---------------- v19: FAB refs + tab wrappers ---------------- */
+var chatBtn = null, emotesBtn = null, giftsBtn = null, kissBtn = null;
+function ksClick(btn) { try { if (btn && btn.click) btn.click(); } catch (e) {} }
+function closeChatPanel() {
+  if (chatOpen && chatPanel) { chatOpen = false; chatPanel.style.display = 'none'; }
+}
+function openChatPanel() { if (!chatOpen) ksClick(chatBtn); }
+function openEmotes() { ksClick(emotesBtn); }
+function openGifts() { ksClick(giftsBtn); }
+function sendHugRequest() { ksClick(hugFab); }
+function toggleVoice() { ksClick(voiceFab); }
+function openNotifPanel() { try { toggleNotifPanel(); } catch (e) {} }
+
 /* ---------------- init ---------------- */
+var ksInitialized = false;
 function init(w, m) {
   worldApi = w; mp = m;
+  if (ksInitialized) return; /* re-init used to duplicate bar/chat/handlers */
+  ksInitialized = true;
   try { myName = w.getPlayerName() || 'You'; } catch (e) {}
 
   buildDreamPointsPill();
@@ -2270,23 +2374,27 @@ function init(w, m) {
   setTimeout(checkCapsules, 3000);
   // Smart reminders (unanswered questions, etc.)
   setTimeout(checkReminders, 5000);
+  // v19: keep the hunt warmer/colder meter live (also checked by the world)
+  checkHuntProximity();
+  setInterval(checkHuntProximity, 1500);
 
   var bar = el('div', 'position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:60;' +
     'display:flex;flex-direction:column;gap:10px;align-items:center;');
+  bar.id = 'ks-side-bar'; /* v19 CSS hides this; features live in the bottom tabs */
   /* ---- always visible: core actions ---- */
-  bar.appendChild(buildChat());
-  bar.appendChild(buildEmotes());
-  bar.appendChild(buildGifts());
-  bar.appendChild(buildHug());
+  chatBtn = buildChat(); bar.appendChild(chatBtn);
+  emotesBtn = buildEmotes(); bar.appendChild(emotesBtn);
+  giftsBtn = buildGifts(); bar.appendChild(giftsBtn);
+  bar.appendChild(buildHug()); /* sets hugFab */
   // Kiss button
-  var kissFab = el('button', btnCss(), '💋');
-  kissFab.setAttribute('aria-label', 'Kiss');
-  kissFab.title = 'Kiss';
-  kissFab.onclick = function () { sendKissRequest(); };
-  bar.appendChild(kissFab);
-  bar.appendChild(buildVoice());
+  kissBtn = el('button', btnCss(), '💋');
+  kissBtn.setAttribute('aria-label', 'Kiss');
+  kissBtn.title = 'Kiss';
+  kissBtn.onclick = function () { sendKissRequest(); };
+  bar.appendChild(kissBtn);
+  bar.appendChild(buildVoice()); /* sets voiceFab */
   /* Notification bell */
-  bar.appendChild(buildNotifBell());
+  bar.appendChild(buildNotifBell()); /* sets notifBell */
   /* ---- expandable group helper ---- */
   function makeGroup(icon, label, buttons) {
     var wrap = el('div', 'display:flex;flex-direction:column;align-items:center;gap:8px;');
@@ -2376,15 +2484,9 @@ function init(w, m) {
   bar.appendChild(makeGroup('🎮', 'Play', playBtns));
   document.body.appendChild(bar);
 
-  // M3: show Today on app open (once per day)
-  try {
-    var todayShown = localStorage.getItem('kanavu-today-shown');
-    var today = todayStr();
-    if (todayShown !== today) {
-      localStorage.setItem('kanavu-today-shown', today);
-      setTimeout(function () { openToday(); }, 1500); // let the world settle first
-    }
-  } catch (e) {}
+  // v19: Today no longer auto-opens over the island (Home tab covers it;
+  // auto-popup stacked behind other panels and hid the first island view).
+  // Still reachable via Moments > Today / openToday export.
 
   if (!mp) return;
 
@@ -2470,9 +2572,10 @@ function init(w, m) {
   mp.onMessage('gift-hunt', function (m) {
     // Partner hid a gift for us!
     try {
-      var hunt = { x: m.data.x, z: m.data.z, riddle: m.data.riddle, from: m.data.from || 'Partner', active: true, found: false };
+      var hunt = { x: m.data.x, z: m.data.z, riddle: m.data.riddle, from: m.data.from || 'Partner', active: true, found: false, mine: false };
       localStorage.setItem(HUNT_KEY, JSON.stringify(hunt));
       toast('🗺️ ' + hunt.from + ' hid a gift for you! Tap 🗺️ for the riddle!');
+      checkHuntProximity();
     } catch (e) {}
   });
   mp.onMessage('capsule', function (m) {
@@ -2655,5 +2758,21 @@ function init(w, m) {
   });
 }
 
-window.KanavuSocial = { init: init, openTheatre: openTheatre, openBuilding: openBuilding, toast: toast, BUILDING_INFO: BUILDING_INFO, addDreamPoints: addDreamPoints, spendDreamPoints: spendDreamPoints, getInventory: getInventory, SHOP_OUTFITS: SHOP_OUTFITS, equipOutfit: equipOutfit, checkHuntProximity: checkHuntProximity, showKissOverlay: showKissOverlay, hideKissOverlay: hideKissOverlay, openMorningNote: openMorningNote, version: 'social-2.0' };
+window.KanavuSocial = {
+  init: init, openTheatre: openTheatre, openBuilding: openBuilding, toast: toast,
+  BUILDING_INFO: BUILDING_INFO, addDreamPoints: addDreamPoints,
+  spendDreamPoints: spendDreamPoints, getInventory: getInventory,
+  SHOP_OUTFITS: SHOP_OUTFITS, equipOutfit: equipOutfit,
+  checkHuntProximity: checkHuntProximity, showKissOverlay: showKissOverlay,
+  hideKissOverlay: hideKissOverlay, openMorningNote: openMorningNote,
+  /* v19 tab openers */
+  openGames: openGames, openGiftHunt: openGiftHunt, openToday: openToday,
+  openMood: openMood, openLetters: openLetters, openDecorate: openDecorate,
+  openThisThat: openThisThat,
+  /* v19 wrappers over the existing FABs (guarded; safe before init) */
+  openChatPanel: openChatPanel, openEmotes: openEmotes, openGifts: openGifts,
+  sendHugRequest: sendHugRequest, sendKissRequest: sendKissRequest,
+  toggleVoice: toggleVoice, openNotifPanel: openNotifPanel,
+  version: 'social-2.0'
+};
 })();

@@ -13,6 +13,9 @@
  *   var api = KanavuWorld.init('canvasId');
  *   api.setTimeOfDay(hour)   // 0-24, or null to follow local time
  *   api.getPlayerPos()       // {x,y,z}
+ *   api.setFeelingPile([{feeling:'happy',emoji:'😊'}, ...]) // Feeling Hill faces (both islands, cap 24)
+ *   api.feelingHillPos([side]) // {x,z,side} near-spawn hill (role side, or 'A'/'B')
+ *   api.getSceneStats()      // {objects, meshes, triangles, drawCalls} perf QA (last frame)
  *   api.destroy()
  *
  * Requires Three.js r160 global (CDN):
@@ -68,6 +71,15 @@ var BRIDGE_HALF = 50;           // bridge spans x in [-50, 50]
 var BRIDGE_DECK = 3.4;          // deck height at anchors
 var BRIDGE_SAG = 1.6;
 var BRIDGE_W = 5.2;             // walkable half-width 2.6
+var SEASONAL_BARN = false;      // v19 declutter: Halloween barn builder kept, not spawned
+/* Feeling Hill: physical feeling-dump spot near spawn, mirrored on both islands.
+   Boy spawn is (ISL_A.cx+32, 12) = (-58,12); the hill sits 8 units south of it
+   (where the barn used to crowd spawn) so spawn itself stays clear and the
+   r=7 prompt does not fire on load. Island B mirrors x. */
+var FEELING_HILL_A = { x: ISL_A.cx + 32, z: 20 };  // (-58, 20)
+var FEELING_HILL_B = { x: ISL_B.cx - 32, z: 20 };  // ( 58, 20)
+var SPAWN_A = { x: ISL_A.cx + 32, z: 12 };         // (-58, 12)
+var SPAWN_B = { x: ISL_B.cx - 32, z: 12 };         // ( 58, 12) mirrored bridge-side spawn
 
 /* day/night keyframes: [hour, topSky, horizon, fog, sunColor, sunI, hemiI, ambI, stars, waterDeep, waterShallow] */
 var SKY_KEYS = [
@@ -449,6 +461,12 @@ function init(canvasId, opts) {
     if (Math.hypot(x - ISL_A.cx, z - ISL_A.cz) < 15) return true; // plaza A
     if (Math.hypot(x - ISL_B.cx, z - ISL_B.cz) < 15) return true; // plaza B
     if (Math.hypot(x + 70, z - 25) < 9) return true;          // campfire
+    if (Math.hypot(x - SPAWN_A.x, z - SPAWN_A.z) < 9) return true; // clear spawn A
+    if (Math.hypot(x - SPAWN_B.x, z - SPAWN_B.z) < 9) return true; // clear spawn B
+    if (Math.hypot(x - FEELING_HILL_A.x, z - FEELING_HILL_A.z) < 12.5) return true; // Feeling Hill A clear zone
+    if (Math.hypot(x - FEELING_HILL_B.x, z - FEELING_HILL_B.z) < 12.5) return true; // Feeling Hill B clear zone
+    if (Math.abs(x - FEELING_HILL_A.x) < 7 && z > 4 && z < 32) return true; // spawn->hill path A
+    if (Math.abs(x - FEELING_HILL_B.x) < 7 && z > 4 && z < 32) return true; // spawn->hill path B
     if (Math.hypot(x - WHEEL_A.x, z - WHEEL_A.z) < 11) return true; // Phase 4 sky wheel
     if (Math.hypot(x - WHEEL_B.x, z - WHEEL_B.z) < 11) return true;
     if (Math.hypot(x - (DOCK_A.x + DOCK_A.dx * 7), z - (DOCK_A.z + DOCK_A.dz * 7)) < 8) return true; // pier
@@ -521,8 +539,8 @@ function init(canvasId, opts) {
   /* rocks */
   var rockGeo = new THREE.DodecahedronGeometry(1, 0);
   var rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8a86, roughness: 1, flatShading: true });
-  function buildRocks(center, seed) {
-    var pts = scatterPositions(center, 22, seed, 0.4, function (x, z) { return clearOfFeatures(x, z); });
+  function buildRocks(center, seed) { // v19 declutter: rocks 22 -> 11/island
+    var pts = scatterPositions(center, 11, seed, 0.4, function (x, z) { return clearOfFeatures(x, z); });
     var grp = new THREE.Group(), ccx = 0, ccz = 0;
     var inst = new THREE.InstancedMesh(rockGeo, rockMat, Math.max(pts.length, 1));
     pts.forEach(function (p, i) {
@@ -543,8 +561,8 @@ function init(canvasId, opts) {
   var flGeo = new THREE.IcosahedronGeometry(0.32, 0);
   var flMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, emissive: 0x222222 });
   var flCols = [0xff8ab0, 0xffd166, 0xff6b6b, 0xc39bff, 0xffffff, 0xff9a5c];
-  function buildFlowers(center, seed) {
-    var pts = scatterPositions(center, 70, seed, 1.6, function (x, z) { return clearOfFeatures(x, z); });
+  function buildFlowers(center, seed) { // v19 declutter: flowers 70 -> 28/island
+    var pts = scatterPositions(center, 28, seed, 1.6, function (x, z) { return clearOfFeatures(x, z); });
     var grp = new THREE.Group(), ccx = 0, ccz = 0;
     var inst = new THREE.InstancedMesh(flGeo, flMat.clone(), Math.max(pts.length, 1));
     pts.forEach(function (p, i) {
@@ -565,8 +583,8 @@ function init(canvasId, opts) {
   /* bushes */
   var bushGeo = new THREE.IcosahedronGeometry(1.4, 1);
   var bushMat = new THREE.MeshStandardMaterial({ color: 0x3e6e38, roughness: 1 });
-  function buildBushes(center, seed) {
-    var pts = scatterPositions(center, 26, seed, 1.8, function (x, z) { return clearOfFeatures(x, z); });
+  function buildBushes(center, seed) { // v19 declutter: bushes 26 -> 14/island
+    var pts = scatterPositions(center, 14, seed, 1.8, function (x, z) { return clearOfFeatures(x, z); });
     var grp = new THREE.Group(), ccx = 0, ccz = 0;
     var inst = new THREE.InstancedMesh(bushGeo, bushMat, Math.max(pts.length, 1));
     pts.forEach(function (p, i) {
@@ -1328,6 +1346,215 @@ function init(canvasId, opts) {
   }
   var halloweenBarn = null;
 
+  /* ---------------- Feeling Hill (v19 Batch 1) ----------------
+     A physical place near spawn (mirrored on both islands) where dumped
+     feelings pile up as bobbing emoji faces on a grassy mound. The UI layer
+     owns the data: it calls api.setFeelingPile([...]) and receives taps via
+     window.KanavuV19.openFeelingHill(side) with side 'A' | 'B'. */
+  var feelingHills = [];   // {side,x,z,gy,group,mound,pile}
+  var feelingFaces = [];   // live face sprites {spr,baseY,phase} for the bob anim
+  var emojiTexCache = {};
+  var FEELING_EMOJI = {
+    happy: '😊', joy: '😄', love: '🥰', 'in love': '🥰', romantic: '💛',
+    flirty: '😉', sad: '😢', angry: '😠', mad: '😠', funny: '😂',
+    excited: '🤩', calm: '😌', tired: '😴', miss: '🥺', missing: '🥺',
+    grateful: '🙏', shy: '☺️', proud: '🥹', sleepy: '😴', hungry: '🍜'
+  };
+  var FEELING_DEFAULT_PILE = [
+    { feeling: 'happy', emoji: '😊' }, { feeling: 'in love', emoji: '🥰' },
+    { feeling: 'funny', emoji: '😂' }, { feeling: 'sad', emoji: '😢' },
+    { feeling: 'romantic', emoji: '💛' }, { feeling: 'flirty', emoji: '😉' },
+    { feeling: 'missing', emoji: '🥺' }
+  ];
+  function emojiTexture(emoji) {
+    if (emojiTexCache[emoji]) return emojiTexCache[emoji];
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var g = c.getContext('2d');
+    /* soft white disc behind the glyph so faces read as a pile at distance */
+    g.fillStyle = 'rgba(255,250,238,0.92)';
+    g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(180,130,70,0.55)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.stroke();
+    g.font = '94px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(emoji, 64, 70);
+    var t = new THREE.CanvasTexture(c);
+    if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+    emojiTexCache[emoji] = t;
+    return t;
+  }
+  var feelingSignTex = canvasTex(768, 224, function (g, w, h) {
+    plankBG(g, w, h, '#7a5230');
+    g.fillStyle = 'rgba(40,22,10,0.35)'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
+    /* auto-fit: shrink until the whole title fits with margin (was clipping) */
+    var title = 'Feeling Hill', size = 96;
+    g.textAlign = 'center';
+    do { g.font = 'bold ' + size + 'px Georgia'; size -= 4; }
+    while (g.measureText(title).width > w - 120 && size > 40);
+    g.fillStyle = 'rgba(30,16,6,0.8)'; g.fillText(title, w / 2, 108);
+    g.fillStyle = '#ffe9b8'; g.fillText(title, w / 2, 104);
+    g.font = 'italic 40px Georgia';
+    g.fillStyle = 'rgba(255,233,184,0.9)';
+    g.fillText('💛  dump a feeling here  💛', w / 2, 176);
+  });
+  function buildFeelingHill(pos, side) {
+    var gy = groundHeight(pos.x, pos.z);
+    var grp = new THREE.Group();
+    grp.position.set(pos.x, gy, pos.z);
+    /* grassy mound: flattened spheres, slightly richer green than terrain */
+    var mound = new THREE.Group();
+    var moundMat = new THREE.MeshStandardMaterial({ color: 0x4d7d3a, roughness: 0.95 });
+    var moundMat2 = new THREE.MeshStandardMaterial({ color: 0x5c8a42, roughness: 0.95 });
+    var main = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), moundMat);
+    main.scale.set(1, 0.34, 1); main.position.y = -0.55;
+    main.castShadow = true; main.receiveShadow = true;
+    mound.add(main);
+    var cap = new THREE.Mesh(new THREE.SphereGeometry(3.1, 20, 14), moundMat2);
+    cap.scale.set(1, 0.36, 1); cap.position.set(0.4, 0.18, -0.3);
+    cap.castShadow = true; cap.receiveShadow = true;
+    mound.add(cap);
+    var shoulder = new THREE.Mesh(new THREE.SphereGeometry(2.6, 18, 12), moundMat2);
+    shoulder.scale.set(1, 0.3, 1); shoulder.position.set(-2.9, -0.35, 2.2);
+    shoulder.receiveShadow = true;
+    mound.add(shoulder);
+    grp.add(mound);
+    /* ring of stones + flowers around the mound foot */
+    var stoneMatH = new THREE.MeshStandardMaterial({ color: 0x8a8a86, roughness: 1, flatShading: true });
+    var ringFlowerMats = [0xff8ab0, 0xffd166, 0xc39bff, 0xffffff].map(function (hex) {
+      return new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8 });
+    });
+    /* (ring stones/flowers removed in polish pass 3: read as scattered clutter) */
+    /* signpost on the spawn side (-z), readable from spawn, board both faces */
+    var signZ = -5.6;
+    var signGy = groundHeight(pos.x, pos.z + signZ) - gy;
+    var postMatH = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
+    [-2.15, 2.15].forEach(function (px) {
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 2.6, 7), postMatH);
+      post.position.set(px, signGy + 1.15, signZ);
+      post.castShadow = true;
+      grp.add(post);
+    });
+    var boardMat = new THREE.MeshStandardMaterial({ map: feelingSignTex, roughness: 0.85 });
+    var boardF = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 1.72), boardMat);
+    boardF.position.set(0, signGy + 2.15, signZ - 0.07);
+    boardF.rotation.y = Math.PI; // face spawn (-z)
+    boardF.castShadow = true;
+    grp.add(boardF);
+    var boardB = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 1.72), boardMat);
+    boardB.position.set(0, signGy + 2.15, signZ + 0.07);
+    grp.add(boardB);
+    /* warm glow over the pile, fades in at night via the lantern driver */
+    var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffcf8a, transparent: true, opacity: 0.06,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    glow.scale.set(6.5, 6.5, 1);
+    glow.position.set(0, 2.6, 0);
+    grp.add(glow);
+    lanternSprites.push(glow);
+    var pile = new THREE.Group();
+    grp.add(pile);
+    registerChunk(grp, pos.x, pos.z);
+    colliders.push({ x: pos.x, z: pos.z, r: 3.4 }); // mound is solid; prompt r=7 stays reachable
+    colliders.push({ x: pos.x, z: pos.z + signZ, r: 1.6 }); // signpost is solid too
+    interactables.push({
+      x: pos.x, z: pos.z, r: 7,
+      label: '💛 Feeling Hill',
+      feelingHillSide: side,
+      action: function () {
+        if (window.KanavuV19 && window.KanavuV19.openFeelingHill) {
+          window.KanavuV19.openFeelingHill(side);
+        }
+      }
+    });
+    var hill = { side: side, x: pos.x, z: pos.z, gy: gy, group: grp, mound: mound, pile: pile };
+    feelingHills.push(hill);
+    return hill;
+  }
+  var CUSHION_COLS = [0xffd9a0, 0xffb7c9, 0xbfe3c0, 0xc9d8ff, 0xffe9a8, 0xe6ccff];
+  var FEELING_SHOWCASE = [
+    { feeling: 'happy', emoji: '😊' }, { feeling: 'in love', emoji: '🥰' },
+    { feeling: 'flirty', emoji: '😉' }, { feeling: 'kiss', emoji: '😘' },
+    { feeling: 'sad', emoji: '😢' }, { feeling: 'funny', emoji: '😂' },
+    { feeling: 'missing', emoji: '🥺' }, { feeling: 'romantic', emoji: '💛' },
+    { feeling: 'shy', emoji: '☺️' }
+  ];
+  function rebuildFeelingPile(feelings) {
+    var list = (feelings || []).slice(-24); // cap visual at 24, latest win
+    /* Display pad: a brand-new hill (few/no real feelings yet) still reads
+       as a welcoming pile. Showcase faces are visual only, never data;
+       the UI labels seeded demo feelings as demo. */
+    if (list.length < 9) {
+      var have = {};
+      list.forEach(function (f) { have[(f && f.emoji) || f] = true; });
+      for (var si = 0; si < FEELING_SHOWCASE.length && list.length < 9; si++) {
+        if (!have[FEELING_SHOWCASE[si].emoji]) list.push(FEELING_SHOWCASE[si]);
+      }
+    }
+    feelingFaces = [];
+    feelingHills.forEach(function (hill) {
+      /* clear old pile (sprite materials disposed; emoji textures stay cached) */
+      for (var i = hill.pile.children.length - 1; i >= 0; i--) {
+        var ch = hill.pile.children[i];
+        hill.pile.remove(ch);
+        if (ch.isSprite && ch.material) ch.material.dispose();
+        if (ch.isMesh && ch.geometry) ch.geometry.dispose();
+      }
+      /* mound grows slightly with the pile */
+      var ms = 1 + list.length * 0.008; // 1.00 .. ~1.19
+      hill.mound.scale.set(ms, 1 + (ms - 1) * 1.6, ms);
+      var n = list.length;
+      list.forEach(function (f, idx) {
+        var emoji = null, feeling = null;
+        if (typeof f === 'string') feeling = f;
+        else if (f) { feeling = f.feeling; emoji = f.emoji; }
+        if (!emoji) emoji = FEELING_EMOJI[String(feeling || '').toLowerCase()] || '💛';
+        /* deterministic golden-angle spiral over the mound dome */
+        var ang = idx * 2.39996 + (hill.side === 'B' ? 1.3 : 0);
+        var rr = n === 1 ? 0 : (0.45 + 2.35 * Math.sqrt(idx / Math.max(n - 1, 1))) * ms;
+        var fx = Math.cos(ang) * rr, fz = Math.sin(ang) * rr;
+        var dome = -0.55 + 1.7 * Math.sqrt(Math.max(0, 1 - Math.pow(rr / (5 * ms), 2)));
+        var surfY = dome * (1 + (ms - 1) * 1.6) + 0.35;
+        var cushion = new THREE.Mesh(
+          new THREE.SphereGeometry(0.68, 10, 8),
+          new THREE.MeshStandardMaterial({ color: CUSHION_COLS[idx % CUSHION_COLS.length], roughness: 0.9 })
+        );
+        cushion.scale.set(1.25, 0.26, 1.25);
+        cushion.position.set(fx, surfY, fz);
+        cushion.castShadow = true;
+        hill.pile.add(cushion);
+        var spr = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: emojiTexture(emoji), transparent: true, depthWrite: false
+        }));
+        var sc = 1.55 + (idx === 0 ? 0.25 : 0); // big readable faces, first/real one biggest
+        spr.scale.set(sc, sc, 1);
+        spr.position.set(fx, surfY + 0.78, fz);
+        hill.pile.add(spr);
+        feelingFaces.push({ spr: spr, baseY: surfY + 0.78, phase: idx * 0.85 + (hill.side === 'B' ? 2.1 : 0) });
+      });
+    });
+    return list.length;
+  }
+  function setFeelingPile(feelings) {
+    if (!Array.isArray(feelings)) return feelingFaces.length; // ignore bad input, keep current pile
+    return rebuildFeelingPile(feelings); // [] clears the pile
+  }
+  function feelingHillPos(side) {
+    var s = (side === 'A' || side === 'B') ? side : (myRole === 'girl' ? 'B' : 'A');
+    var p = s === 'B' ? FEELING_HILL_B : FEELING_HILL_A;
+    return { x: p.x, z: p.z, side: s };
+  }
+  function updateFeelingHill(t) {
+    for (var i = 0; i < feelingFaces.length; i++) {
+      var f = feelingFaces[i];
+      f.spr.position.y = f.baseY + Math.sin(t * 1.8 + f.phase) * 0.12;
+    }
+  }
+  buildFeelingHill(FEELING_HILL_A, 'A');
+  buildFeelingHill(FEELING_HILL_B, 'B');
+  rebuildFeelingPile(FEELING_DEFAULT_PILE); // demo pile until the UI layer sets real data
+
+
   /* ---------------- Island decorations (flowers, grass, etc.) ---------------- */
   var DECOR_KEY = 'kanavu-decorations-v1';
   var decorations = [];
@@ -1675,13 +1902,16 @@ function init(canvasId, opts) {
   }
 
   BUILDINGS.forEach(function (b) { buildExterior(b); });
-  /* Halloween Barn near the shore, facing the inner island */
-  (function () {
+  /* Halloween Barn: builder kept for the season, NOT spawned in v19
+     (SEASONAL_BARN=false). It used to sit at (-58,10), right on spawn;
+     Feeling Hill now occupies that near-spawn spot. Pumpkin-tap and ghost
+     animation are null-guarded, so halloweenBarn staying null is safe. */
+  if (SEASONAL_BARN) {
     var bx = -58, bz = 10;
     var dx = ISL_A.cx - bx, dz = ISL_A.cz - bz;
     var yaw = Math.atan2(dx, dz); // face the island center
     halloweenBarn = buildHalloweenBarn(bx, bz, yaw);
-  })();
+  }
   renderDecorations(); // island decorations (flowers, grass, etc.)
   /* ---- interiors: cozy teleport rooms far south over water ---- */
   var RW = 13, RD = 11, WH = 4.2;
@@ -2147,6 +2377,7 @@ function init(canvasId, opts) {
 
   /* ---- per-frame Phase 2 update: smoke, prompts, lamp lights, TV ---- */
   var p2frame = 0;
+  var _frameMsEma = 16, _lastQualityCheck = 0, _pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   function updatePhase2(dt, t) {
     updateSmoke(dt);
     if ((p2frame++ % 6) === 0) updatePrompts();
@@ -4179,7 +4410,7 @@ function init(canvasId, opts) {
   var keys = {};
   var promptAction = null; // Phase 2: current prompt button action (E key)
   var joyVec = { x: 0, y: 0, active: false };
-  var orbit = { yaw: Math.PI * 0.15, pitch: 0.42, dist: 26, dragging: false, lx: 0, ly: 0 };
+  var orbit = { yaw: Math.PI - 0.38, pitch: 0.46, dist: 24, dragging: false, lx: 0, ly: 0 }; // spawn framing: character + Feeling Hill + sign compose on phone
   var joystickEls = null;
 
   function onKeyDown(e) {
@@ -4190,7 +4421,7 @@ function init(canvasId, opts) {
 
   function buildJoystick() {
     var base = document.createElement('div');
-    base.style.cssText = 'position:fixed;left:26px;bottom:90px;width:124px;height:124px;' +
+    base.style.cssText = 'position:fixed;left:26px;bottom:calc(84px + env(safe-area-inset-bottom, 0px));width:124px;height:124px;' + // v19: sits above the 64px bottom bar
       'border-radius:50%;background:rgba(255,248,236,0.10);border:2px solid rgba(255,248,236,0.28);' +
       'z-index:20;touch-action:none;';
     var knob = document.createElement('div');
@@ -4266,7 +4497,7 @@ function init(canvasId, opts) {
   }
   function lightPumpkin(idx) {
     var barn = halloweenBarn;
-    if (!barn || !barn.userData.pumpkins[idx]) return;
+    if (!barn || !barn.userData.pumpkins || !barn.userData.pumpkins[idx]) return;
     var pk = barn.userData.pumpkins[idx];
     if (pk.mesh.userData.lit) return;
     pk.mesh.userData.lit = true;
@@ -4282,7 +4513,7 @@ function init(canvasId, opts) {
     try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
     if (barn.userData.pumpkinsLit >= 5) {
       // All lit! Activate the LED string lights
-      barn.userData.leds.forEach(function (led) {
+      (barn.userData.leds || []).forEach(function (led) {
         led.material.opacity = 1.0;
       });
       try {
@@ -4537,13 +4768,18 @@ function init(canvasId, opts) {
   }
   var _camTarget = new THREE.Vector3(), _camWant = new THREE.Vector3();
   var _camTargetSm = new THREE.Vector3(); // smoothed look-at target
-  var camDistSm = 26; // smoothed camera distance (pulls in inside interiors)
+  var camDistSm = 24; // smoothed camera distance (pulls in inside interiors)
   var camInit = false;
   function updateCamera(dt) {
+    dt = clamp(dt || 0, 0, 0.05); // tab-switch / hitch guard; lerps below are frame-rate independent
     var tp = cameraTargetOverride || player.position; // Phase 4: follow gondola while riding
     _camTarget.set(tp.x, tp.y + 2.2, tp.z);
-    // Smooth the target too (prevents jitter when player moves)
-    if (!camInit) { _camTargetSm.copy(_camTarget); camInit = true; }
+    // Smooth the target too (prevents jitter when player moves).
+    // Teleport guard: a big target jump (interior enter/exit) snaps instead
+    // of lerping the look-at across the world.
+    if (!camInit || _camTargetSm.distanceToSquared(_camTarget) > 1600) {
+      _camTargetSm.copy(_camTarget); camInit = true;
+    }
     var tk = 1 - Math.exp(-dt * 6);
     _camTargetSm.lerp(_camTarget, tk);
     /* gentle auto-follow: while walking, the camera swings behind the character.
@@ -4576,7 +4812,8 @@ function init(canvasId, opts) {
       _camWant.y = clamp(_camWant.y, pzn.y + 1.1, pzn.y + 3.5);
     }
     var k = 1 - Math.exp(-dt * 6); // smoother, more responsive
-    camera.position.lerp(_camWant, k);
+    if (camera.position.distanceToSquared(_camWant) > 8100) camera.position.copy(_camWant); // teleport: snap, no fly-through
+    else camera.position.lerp(_camWant, k);
     camera.lookAt(_camTargetSm);
   }
 
@@ -4708,20 +4945,35 @@ function init(canvasId, opts) {
     updatePhase4(dt, t); // Phase 4: sky wheels, boats, campfire warmth
     updateShootingStars(dt); // M8: miss-you shooting stars
     updateStargazing(dt); // M8: stargazing mode
-    try { if (window.KanavuSocial && window.KanavuSocial.checkHuntProximity) window.KanavuSocial.checkHuntProximity(); } catch (e) {}
+    if ((frame % 15) === 0) { try { if (window.KanavuSocial && window.KanavuSocial.checkHuntProximity) window.KanavuSocial.checkHuntProximity(); } catch (e) {} }
     /* Halloween Barn: floating ghosts */
     if (halloweenBarn && halloweenBarn.userData.ghosts) {
       var gt = performance.now() * 0.001;
       halloweenBarn.userData.ghosts.forEach(function (gh) {
-        gh.position.y = gh.userData.baseY + Math.sin(gt * 1.5 + gh.userData.phase) * 0.4;
+        if (gh && gh.userData) gh.position.y = gh.userData.baseY + Math.sin(gt * 1.5 + gh.userData.phase) * 0.4;
       });
     }
+    updateFeelingHill(t); // v19: emoji pile gentle bob (cheap, <=48 sprites)
     updateCamera(dt);
     updateDayNight(dt, t);
     updateWeather(dt, t); // settings: rain / snow particles + overcast mood
     updateAmbient(dt, t);
     updatePhase2(dt, t); // Phase 2: smoke, prompts, interior cutaway, TV
     if ((frame++ % 3) === 0) updateLOD();
+    /* v19 adaptive resolution: premium smoothness on phones — step pixel
+       ratio down if frames run long, back up when there's headroom. */
+    _frameMsEma = _frameMsEma * 0.95 + (dt * 1000) * 0.05;
+    if (t - _lastQualityCheck > 3) {
+      _lastQualityCheck = t;
+      var cap = Math.min(window.devicePixelRatio || 1, 2);
+      if (_frameMsEma > 26 && _pixelRatio > 1) {
+        _pixelRatio = Math.max(1, _pixelRatio - 0.25);
+        renderer.setPixelRatio(_pixelRatio); renderer.setSize(window.innerWidth, window.innerHeight);
+      } else if (_frameMsEma < 13 && _pixelRatio < cap) {
+        _pixelRatio = Math.min(cap, _pixelRatio + 0.25);
+        renderer.setPixelRatio(_pixelRatio); renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+    }
     renderer.render(scene, camera);
   }
 
@@ -4878,6 +5130,18 @@ function init(canvasId, opts) {
     showGift: showGift,
     spawnHearts: function (n) { spawnHearts(player.position.x, player.position.y + 2.6, player.position.z, n || 6); },
     showPrompt: showPrompt,   // Phase 2 prompt API (also on E key / tap)
+    setFeelingPile: setFeelingPile, // v19: [{feeling,emoji}...] -> both hills, cap 24, [] clears
+    feelingHillPos: feelingHillPos, // v19: ([side]) -> {x,z,side} near-spawn hill
+    getSceneStats: function () { // v19 perf QA; triangles/drawCalls are last rendered frame
+      var objects = 0, meshes = 0;
+      scene.traverse(function (o) { objects++; if (o.isMesh) meshes++; });
+      var info = (renderer && renderer.info && renderer.info.render) || {};
+      return {
+        objects: objects, meshes: meshes,
+        triangles: info.triangles || 0, drawCalls: info.calls || 0,
+        feelingFaces: feelingFaces.length
+      };
+    },
     hidePrompt: hidePrompt,
     setPartnerOnline: setPartnerOnline, // Phase 3: Tara follow (true) / porch idle (false)
     setPartnerRemote: setPartnerRemote, // Phase 5: true = network drives partner rig

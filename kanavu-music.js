@@ -223,7 +223,7 @@ function brush(t) { // soft brushed snare: airy, no crack
   var g = ctx.createGain();
   g.gain.setValueAtTime(0.10, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t);
+  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t); try { n.stop(t + (n._dur || 0.2) + 0.05); } catch (e) {}
 }
 function shaker(t) { // gentle egg-shaker 8ths (soft, low)
   var n = noiseSrc(0.06);
@@ -231,7 +231,7 @@ function shaker(t) { // gentle egg-shaker 8ths (soft, low)
   var g = ctx.createGain();
   g.gain.setValueAtTime(0.025, t); // quieter
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t);
+  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t); try { n.stop(t + (n._dur || 0.2) + 0.05); } catch (e) {}
 }
 function snare(t) { // (legacy, unused in indie mode)
   var n = noiseSrc(0.16);
@@ -239,7 +239,7 @@ function snare(t) { // (legacy, unused in indie mode)
   var g = ctx.createGain();
   g.gain.setValueAtTime(0.30, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t);
+  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t); try { n.stop(t + (n._dur || 0.2) + 0.05); } catch (e) {}
   var o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 190;
   var g2 = ctx.createGain();
   g2.gain.setValueAtTime(0.18, t);
@@ -252,7 +252,7 @@ function hat(t, open) { // (legacy, unused in indie mode)
   var g = ctx.createGain();
   g.gain.setValueAtTime(open ? 0.10 : 0.07, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + (open ? 0.18 : 0.045));
-  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t);
+  n.connect(f); f.connect(g); g.connect(musicBus); n.start(t); try { n.stop(t + (n._dur || 0.2) + 0.05); } catch (e) {}
 }
 var _noiseBuf = null;
 function noiseSrc(dur) {
@@ -263,7 +263,7 @@ function noiseSrc(dur) {
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
   var s = ctx.createBufferSource(); s.buffer = _noiseBuf; s.loop = true;
-  s.stop(ctx.currentTime + dur + 0.05);
+  s._dur = dur; /* caller starts then stops (stop-before-start throws) */
   return s;
 }
 

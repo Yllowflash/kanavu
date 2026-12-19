@@ -1,5 +1,5 @@
 /* Kanavu Service Worker — offline support + local notifications (M2) */
-var CACHE_NAME = 'kanavu-v18';
+var CACHE_NAME = 'kanavu-v19';
 var ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,10 @@ var ASSETS = [
   './kanavu-multiplayer.js',
   './kanavu-music.js',
   './kanavu-ambience.js',
-  './kanavu-decks.json'
+  './kanavu-decks.json',
+  './kanavu-v19.js',
+  './kanavu-v19.css',
+  './manifest.json'
 ];
 
 self.addEventListener('install', function (e) {

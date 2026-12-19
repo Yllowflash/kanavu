@@ -1,0 +1,569 @@
+/* ============================================================
+   Kanavu v19 — Batch 1 UI layer (staged only)
+   Navy / gold / cream, Georgia, phone-first, simple & uncrowded.
+   Loaded alongside kanavu-v19.js; everything is namespaced v19-.
+   Adding body.v19-on (done by kanavu-v19.js init) retires the old
+   right-hand column and the top sound/settings buttons — every one
+   of those features stays reachable from the bottom bar / Home.
+   ============================================================ */
+
+:root {
+  --v19-navy: #101c33;
+  --v19-navy-2: #16263f;
+  --v19-navy-3: #1d3153;
+  --v19-gold: #d9a94a;
+  --v19-gold-soft: #f0cf8a;
+  --v19-cream: #f7efdd;
+  --v19-cream-dim: #cfc4ab;
+  --v19-line: rgba(217, 169, 74, 0.32);
+  --v19-card: rgba(247, 239, 221, 0.055);
+  --v19-bar-h: 64px;
+}
+
+/* ---------- retire the old chrome (features live in v19 now) ---------- */
+body.v19-on #ks-side-bar,
+body.v19-on #sound-btn,
+body.v19-on #set-btn {
+  display: none !important;
+}
+
+/* Keep existing settings / customize sheets clear of the bottom bar. */
+body.v19-on #set-panel,
+body.v19-on #customize-panel {
+  max-height: calc(100dvh - var(--v19-bar-h) - env(safe-area-inset-bottom, 0px) - 28px) !important;
+  overflow-y: auto;
+}
+
+/* ---------- bottom bar ---------- */
+#v19-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10020;
+  height: calc(var(--v19-bar-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  align-items: stretch;
+  background: linear-gradient(180deg, rgba(22, 38, 63, 0.92), rgba(16, 28, 51, 0.97));
+  border-top: 1px solid var(--v19-line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: Georgia, "Times New Roman", serif;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* While the player is walking the bar steps aside; tap / swipe the
+   bottom edge (the visible strip) to bring it straight back. */
+#v19-bar.v19-bar-dim {
+  opacity: 0.35;
+  transform: translateY(70%);
+}
+.v19-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  padding: 6px 2px 4px;
+  color: var(--v19-cream-dim);
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s ease;
+}
+.v19-tab .v19-tab-icon {
+  font-size: 21px;
+  line-height: 1;
+  filter: grayscale(0.55) opacity(0.85);
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.v19-tab.v19-active {
+  color: var(--v19-gold-soft);
+}
+.v19-tab.v19-active .v19-tab-icon {
+  filter: none;
+  transform: translateY(-1px) scale(1.08);
+}
+.v19-tab.v19-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 28%;
+  right: 28%;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: var(--v19-gold);
+}
+.v19-tab-badge {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 6px);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--v19-gold);
+  color: var(--v19-navy);
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 17px;
+  text-align: center;
+  display: none;
+}
+.v19-tab-badge.v19-show { display: block; }
+
+/* ---------- panels (full-screen sheets above the canvas) ---------- */
+.v19-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(217, 169, 74, 0.14), transparent 60%),
+    linear-gradient(180deg, var(--v19-navy-2), var(--v19-navy) 55%);
+  color: var(--v19-cream);
+  font-family: Georgia, "Times New Roman", serif;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px
+           calc(var(--v19-bar-h) + env(safe-area-inset-bottom, 0px) + 26px);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.v19-panel.v19-open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.v19-wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.v19-panel h2 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: normal;
+  letter-spacing: 0.02em;
+  color: var(--v19-cream);
+}
+.v19-panel h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v19-gold-soft);
+}
+.v19-sub {
+  margin: 0;
+  color: var(--v19-cream-dim);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.v19-card {
+  background: var(--v19-card);
+  border: 1px solid var(--v19-line);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.v19-card-tap {
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  color: inherit;
+  font-family: inherit;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.v19-card-tap:active { background: rgba(247, 239, 221, 0.1); }
+.v19-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v19-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.v19-grow { flex: 1 1 auto; min-width: 0; }
+.v19-big { font-size: 19px; line-height: 1.3; }
+.v19-small { font-size: 12.5px; color: var(--v19-cream-dim); line-height: 1.45; }
+.v19-gold { color: var(--v19-gold-soft); }
+.v19-center { text-align: center; }
+
+/* ---------- buttons & inputs ---------- */
+.v19-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--v19-line);
+  background: rgba(247, 239, 221, 0.07);
+  color: var(--v19-cream);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+.v19-btn:active { transform: scale(0.97); }
+.v19-btn.v19-btn-gold {
+  background: linear-gradient(180deg, var(--v19-gold-soft), var(--v19-gold));
+  border-color: var(--v19-gold);
+  color: var(--v19-navy);
+  font-weight: bold;
+}
+.v19-btn.v19-btn-done {
+  border-color: var(--v19-gold);
+  color: var(--v19-gold-soft);
+  background: rgba(217, 169, 74, 0.14);
+}
+.v19-btn[disabled] { opacity: 0.45; cursor: default; }
+.v19-btn-block { width: 100%; }
+.v19-input,
+.v19-textarea,
+.v19-select {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(16, 28, 51, 0.65);
+  border: 1px solid var(--v19-line);
+  border-radius: 12px;
+  color: var(--v19-cream);
+  font-family: inherit;
+  font-size: 16px; /* 16px stops iOS focus zoom */
+  padding: 11px 13px;
+  outline: none;
+}
+.v19-input:focus,
+.v19-textarea:focus,
+.v19-select:focus { border-color: var(--v19-gold); }
+.v19-textarea { resize: vertical; min-height: 52px; }
+.v19-select { width: auto; font-size: 13px; padding: 7px 9px; }
+.v19-date { color-scheme: dark; }
+
+/* ---------- home: partner card ---------- */
+.v19-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7d8698;
+  flex: 0 0 auto;
+  display: inline-block;
+}
+.v19-dot.v19-online {
+  background: #7fc97f;
+  box-shadow: 0 0 8px rgba(127, 201, 127, 0.8);
+}
+.v19-times {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.v19-time-box {
+  flex: 1 1 0;
+  background: rgba(16, 28, 51, 0.5);
+  border: 1px solid rgba(217, 169, 74, 0.18);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+.v19-time-box .v19-clock { font-size: 20px; color: var(--v19-cream); }
+.v19-time-box .v19-who { font-size: 12px; color: var(--v19-cream-dim); letter-spacing: 0.05em; }
+
+/* ---------- home: shortcut row ---------- */
+.v19-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.v19-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 11px 2px 9px;
+  border-radius: 14px;
+  border: 1px solid var(--v19-line);
+  background: var(--v19-card);
+  color: var(--v19-cream);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.v19-shortcut:active { background: rgba(247, 239, 221, 0.12); }
+.v19-shortcut .v19-sc-icon { font-size: 20px; line-height: 1; }
+@media (max-width: 380px) {
+  .v19-shortcuts { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------- home: feeling hill card / badge ---------- */
+.v19-hill-faces {
+  font-size: 26px;
+  letter-spacing: 3px;
+  line-height: 1.25;
+  word-break: break-all;
+}
+.v19-badge {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--v19-gold);
+  color: var(--v19-navy);
+  font-size: 12.5px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* ---------- quick play / games cards ---------- */
+.v19-play-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.v19-play-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 15px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--v19-line);
+  background: var(--v19-card);
+  color: var(--v19-cream);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.v19-play-card:active { background: rgba(247, 239, 221, 0.12); }
+.v19-play-card .v19-pc-icon { font-size: 26px; line-height: 1.1; }
+.v19-play-card .v19-pc-title { font-size: 16.5px; }
+.v19-play-card .v19-pc-desc { font-size: 12.5px; color: var(--v19-cream-dim); line-height: 1.4; }
+.v19-play-wide { grid-column: 1 / -1; }
+
+/* ---------- feeling hill ---------- */
+.v19-feel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.v19-feel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 4px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(217, 169, 74, 0.2);
+  background: rgba(16, 28, 51, 0.45);
+  color: var(--v19-cream);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.v19-feel .v19-feel-emoji { font-size: 27px; line-height: 1.15; }
+.v19-feel:active { transform: scale(0.96); }
+.v19-feel.v19-picked {
+  border-color: var(--v19-gold);
+  background: rgba(217, 169, 74, 0.16);
+  box-shadow: 0 0 0 1px var(--v19-gold) inset;
+}
+.v19-flirty-label {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--v19-gold-soft);
+  text-align: center;
+}
+.v19-feel-list { display: flex; flex-direction: column; gap: 8px; }
+.v19-feel-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(16, 28, 51, 0.45);
+  border: 1px solid rgba(217, 169, 74, 0.14);
+}
+.v19-feel-item .v19-fi-emoji { font-size: 24px; line-height: 1; }
+.v19-feel-item.v19-fi-new { border-color: var(--v19-gold); }
+.v19-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+  color: var(--v19-cream-dim);
+}
+
+/* ---------- secret code ---------- */
+.v19-code-input {
+  text-align: center;
+  font-size: 30px;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
+  padding: 13px 10px;
+}
+.v19-mode-row { display: flex; gap: 9px; }
+.v19-mode-row .v19-btn { flex: 1 1 0; }
+.v19-history { display: flex; flex-direction: column; gap: 8px; }
+.v19-guess-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(16, 28, 51, 0.5);
+  border: 1px solid rgba(217, 169, 74, 0.16);
+}
+.v19-guess-digits {
+  font-size: 22px;
+  letter-spacing: 0.35em;
+  color: var(--v19-cream);
+}
+.v19-clues { font-size: 17px; letter-spacing: 2px; white-space: nowrap; }
+.v19-clues .v19-clue-none { color: var(--v19-cream-dim); font-size: 13px; letter-spacing: 0; }
+.v19-win {
+  text-align: center;
+  padding: 10px 0 2px;
+}
+.v19-win .v19-win-emoji { font-size: 46px; line-height: 1.2; }
+
+/* ---------- guess me ---------- */
+.v19-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.v19-choice {
+  padding: 20px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--v19-line);
+  background: var(--v19-card);
+  color: var(--v19-cream);
+  font-family: inherit;
+  font-size: 17px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.v19-choice .v19-choice-emoji { display: block; font-size: 34px; margin-bottom: 7px; }
+.v19-choice.v19-picked {
+  border-color: var(--v19-gold);
+  background: rgba(217, 169, 74, 0.16);
+  box-shadow: 0 0 0 1px var(--v19-gold) inset;
+}
+
+/* ---------- moments mini-sheet ---------- */
+#v19-moments {
+  position: fixed;
+  inset: 0;
+  z-index: 10030;
+  background: rgba(10, 17, 30, 0.62);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: Georgia, "Times New Roman", serif;
+}
+#v19-moments.v19-open { display: flex; }
+.v19-moments-sheet {
+  width: min(560px, 100%);
+  background: linear-gradient(180deg, var(--v19-navy-3), var(--v19-navy-2));
+  border-top: 1px solid var(--v19-line);
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  animation: v19-rise 0.25s ease;
+}
+@keyframes v19-rise {
+  from { transform: translateY(26px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- fallback toast (only if KanavuSocial.toast is absent) ---------- */
+#v19-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--v19-bar-h) + env(safe-area-inset-bottom, 0px) + 18px);
+  transform: translate(-50%, 12px);
+  z-index: 10040;
+  max-width: min(420px, 88vw);
+  background: rgba(22, 38, 63, 0.96);
+  border: 1px solid var(--v19-line);
+  border-radius: 999px;
+  color: var(--v19-cream);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14.5px;
+  padding: 10px 18px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#v19-toast.v19-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v19-panel, #v19-bar, .v19-moments-sheet { transition: none; animation: none; }
+}
+
+/* v19 QA fix: settings rows must not clip on small phones */
+#set-panel { box-sizing: border-box; width: min(360px, 92vw); }
+#set-panel .set-row { flex-wrap: wrap; }
+#set-panel input[type="text"], #set-panel input[type="date"] { flex: 1 1 120px; min-width: 0; width: auto !important; box-sizing: border-box; }
+#set-panel button { flex: 0 0 auto; }
+
+/* ---- polish pass 3 ---- */
+/* Settings: label/input/Save must fit phone width, nothing clipped */
+#set-panel { width: min(370px, 94vw); padding: 18px 16px; }
+#set-panel .set-row { flex-wrap: nowrap; }
+#set-panel .set-row > span:first-child { flex: 0 0 82px; }
+#set-panel input[type="text"], #set-panel input[type="date"] { flex: 1 1 0; min-width: 0; }
+#set-panel .set-row button { padding: 6px 10px; white-space: nowrap; }
+/* Chat drawer sits above the bottom bar so the send form is visible */
+body.v19-on #ks-chat-panel {
+  bottom: calc(var(--v19-bar-h) + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(360px, 94vw) !important;
+  z-index: 10015 !important;
+  box-sizing: border-box;
+}
+body.v19-on #ks-chat-panel input { min-width: 0; }
+/* Desktop Home/Games: use the width, no narrow column lost in empty space */
+@media (min-width: 900px) {
+  .v19-wrap { max-width: 720px; }
+}
+/* Games/Secret/Guess: gentle footer card fills the empty lower half */
+.v19-coming { opacity: 0.92; }
+#set-panel .set-row > div { min-width: 0; }
+#set-panel input[type="text"], #set-panel input[type="date"] { min-width: 0 !important; width: 0; }
+#set-island-save, #set-name-save { flex: 0 0 58px !important; }

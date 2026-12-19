@@ -367,9 +367,14 @@ function init(worldApi, opts) {
       }
 
       ch.subscribe(function (status) {
-        if (status === 'SUBSCRIBED') resolve(code);
-        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(new Error('Realtime unavailable'));
+        /* v19: code is persistent/local — never block the UI on realtime.
+           Channel keeps connecting in the background; partner join still
+           arrives via the broadcast handler above. */
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          try { console.warn('[mp] invite channel slow/unavailable; code still valid'); } catch (e) {}
+        }
       });
+      resolve(code);
 
       state.inviteChannel = ch;
       // Safety: auto-cleanup invite after TTL
